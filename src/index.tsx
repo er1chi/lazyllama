@@ -1,11 +1,18 @@
-import { TextAttributes } from "@opentui/core";
+import { TextAttributes, type CliRendererConfig } from "@opentui/core";
 import { render } from "@opentui/solid";
+import { App } from "./app";
+import { WebScraper } from "./web-scraper";
 
-render(() => (
-  <box alignItems="center" justifyContent="center" flexGrow={1}>
-    <box justifyContent="center" alignItems="flex-end">
-      <ascii_font font="tiny" text="OpenTUI" />
-      <text attributes={TextAttributes.DIM}>What will you build?</text>
-    </box>
-  </box>
-));
+const config: CliRendererConfig = {
+  exitOnCtrlC: true,
+};
+
+// render(() => <App />, config);
+const s = new WebScraper();
+
+const r = await s.getOllamaModelData({
+  variants: true,
+  page: 1,
+  sort: 'popular'
+})
+console.log(r)
