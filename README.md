@@ -1,15 +1,15 @@
-# solid
+# Lazy Llama
 
-To install dependencies:
+TUI interface For Ollama
 
-```bash
-bun install
-```
+## How it works
 
-To run:
+> Startup
+> Create/Open sqlite DB
+> Create tables if necessary
+> Check last updated model
 
-```bash
-bun dev
-```
+## Note
 
-This project was created using `bun create tui`. [create-tui](https://git.new/create-tui) is the easiest way to get started with OpenTUI.
+NEVER use 'ts-web-scraper'
+What an incoherent nightmare
