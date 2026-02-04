@@ -10,6 +10,7 @@ import type { IWebScraper } from "./types";
 // TODO:
 // don't just spam requests???
 // might need some additional method for start up check
+// fix all these dog try/catch and do it properly
 
 // Keeps local data in sync with Ollama
 // Only updates if no sqlite db exists, OR
@@ -19,7 +20,7 @@ import type { IWebScraper } from "./types";
 // and comparing the first list item, with the most recent updated entity in sqlite
 // currently, if this check is true, then only first page is checked for potential updates
 // *don't seem to be THAT many updates though also not the greatest solution*
-export class WebScraper implements IWebScraper {
+class WebScraper implements IWebScraper {
   constructor() {}
 
   public async getOllamaModelData(
@@ -255,3 +256,5 @@ export class WebScraper implements IWebScraper {
     }
   }
 }
+
+export const scraper = new WebScraper();

@@ -1,18 +1,11 @@
-import { TextAttributes, type CliRendererConfig } from "@opentui/core";
 import { render } from "@opentui/solid";
 import { App } from "./app";
-import { WebScraper } from "./web-scraper";
+
+import type { CliRendererConfig } from "@opentui/core";
 
 const config: CliRendererConfig = {
   exitOnCtrlC: true,
+  targetFps: 30
 };
 
-// render(() => <App />, config);
-const s = new WebScraper();
-
-const r = await s.getOllamaModelData({
-  variants: true,
-  page: 1,
-  sort: 'popular'
-})
-console.log(r)
+render(() => <App />, config);
