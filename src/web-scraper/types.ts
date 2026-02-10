@@ -1,5 +1,5 @@
-import type { QueryParams } from "../ollama/types";
-import type { Model } from "../sqlite/schema/model";
+import type { QueryParams } from "@/ollama/types";
+import type { Model } from "@/sqlite/schema/model";
 import type { HTMLElement } from "node-html-parser";
 
 export interface IWebScraper {

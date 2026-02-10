@@ -1,10 +1,10 @@
 import { HTMLElement, parse } from "node-html-parser";
 
 import { CssSelector } from "./types";
-import { BASE_URL } from "../types";
+import { BASE_URL } from "@/types";
 
-import type { QueryParams } from "../ollama/types";
-import type { Model, Variant } from "../sqlite/schema/model";
+import type { QueryParams } from "@/ollama/types";
+import type { Model, Variant } from "@/sqlite/schema/model";
 import type { IWebScraper } from "./types";
 
 // TODO:
@@ -153,10 +153,9 @@ class WebScraper implements IWebScraper {
           name: this.getModelNameSpanTag(node)?.textContent ?? "",
           description: this.getModelDescriptionPTag(node)?.textContent ?? "",
           hyperlink: `${BASE_URL}${this.getModelHyperlinkAnchorTag(node)?.attributes.href}`,
-          lastUpdated: new Date(
+          lastUpdated:
             this.getModelLastUpdatedSpanTag(node)?.attributes.title ??
-              "invalid",
-          ),
+            "invalid",
         }),
       )
       .filter((model) => !!model.name);
@@ -258,3 +257,4 @@ class WebScraper implements IWebScraper {
 }
 
 export const scraper = new WebScraper();
+
