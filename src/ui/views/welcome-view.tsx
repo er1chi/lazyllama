@@ -1,16 +1,6 @@
-export function MainView() {
+export function WelcomeView() {
   return (
-    <box
-      id="main"
-      height="100%"
-      flexGrow={1}
-      flexDirection="column"
-      alignItems="center"
-      justifyContent="center"
-      borderStyle="rounded"
-      title="[3] main"
-      titleAlignment="left"
-    >
+    <>
       <text>{`
 ⠀⢰⡏⢹⡆⠀⠀⠀⢰⡏⢹⡆
 ⠀⢸⡇⣸⡷⠟⠛⠻⢾⣇⣸⡇⠀
@@ -22,8 +12,7 @@ export function MainView() {
 ⢸⡟⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⡇
 ⢸⡅⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⡿
       `}</text>
-      <text>Lazy Llama v0.0.0</text>
-      <text>Press any key to continue...</text>
-    </box>
+      <ascii_font text="Lazy Llama" />
+    </>
   );
 }
