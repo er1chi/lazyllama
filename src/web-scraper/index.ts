@@ -257,4 +257,3 @@ class WebScraper implements IWebScraper {
 }
 
 export const scraper = new WebScraper();
-
