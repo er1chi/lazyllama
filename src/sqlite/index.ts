@@ -1,7 +1,7 @@
 import { Database, type DatabaseOptions } from "bun:sqlite";
 import { Model } from "./schema/model";
-import type { IDatabaseClient } from "./types";
 import type { IMigrator } from "./migrations";
+import type { RawGetModelByNameResult } from "./types";
 
 //TODO: put in config
 const db_name = "lazyllama.sqlite";
@@ -10,7 +10,7 @@ const opts: DatabaseOptions = {
   create: true,
 };
 
-export type IDatabase = IDatabaseClient & IMigrator;
+export type IDatabase = IMigrator;
 
 export class Sqlite implements IDatabase {
   private db: Database;
@@ -42,11 +42,42 @@ export class Sqlite implements IDatabase {
     const q = this.db
       .query(
         `
-      SELECT * from model limit 5`,
+      SELECT model.name
+      FROM model`,
       )
       .as(Model);
 
     return q.all();
+  }
+
+  public getModelByName(name: string): Model | undefined {
+    const q = this.db.query(
+      `
+      SELECT m.*, v.*
+      FROM model m
+      LEFT JOIN variant v 
+        ON m.name = v.model_name
+      WHERE m.name = ?
+    `,
+    );
+
+    const res = q.all(name) as RawGetModelByNameResult[];
+
+    if (res.length === 0) return;
+
+    const variants = res.map((r: RawGetModelByNameResult) => ({
+      name: r.name,
+      size: r.size,
+      context: r.context,
+    }));
+
+    return {
+      name: name,
+      description: res[0]?.description ?? "",
+      hyperlink: res[0]?.hyperlink ?? "",
+      lastUpdated: res[0]?.last_updated ?? "",
+      variants: variants,
+    };
   }
 
   public insertModels(models: Model[]) {
@@ -80,7 +111,7 @@ export class Sqlite implements IDatabase {
             $name: model.name,
             $description: model.description,
             $hyperlink: model.hyperlink,
-            $last_updated: model.lastUpdated?.toISOString() ?? "",
+            $last_updated: model.lastUpdated ?? "",
           };
           upsertModel.run(data);
 
@@ -143,6 +174,8 @@ export class Sqlite implements IDatabase {
   private dropVariantTable() {
     this.db.run(`DROP TABLE IF EXISTS variant;`);
   }
+
+  private mapQueryResultsToClass() {}
 }
 
 export const db = new Sqlite();

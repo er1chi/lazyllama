@@ -3,7 +3,7 @@ export class Model {
   description!: string;
   variants!: Variant[];
   hyperlink!: string;
-  lastUpdated?: Date;
+  lastUpdated?: string;
 }
 
 export class Variant {
