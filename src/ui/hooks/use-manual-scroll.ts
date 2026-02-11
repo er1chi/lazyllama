@@ -12,7 +12,6 @@ export function useManualScroll(
 
   const next = (delta: number, len: number | undefined) => {
     if (!len) return;
-    console.log(ref());
 
     let next = store.selectedIdx + delta;
 
@@ -29,13 +28,11 @@ export function useManualScroll(
   };
 
   const moveTo = (idx: number | undefined) => {
-    console.log(idx);
-    console.log("ref", ref());
     if ((!idx && idx !== 0) || !ref) return;
 
     setStore("selectedIdx", idx);
 
-    const CONTENT_OFFSET = 3;
+    const CONTENT_OFFSET = 2;
 
     const target = ref()
       ?.getChildren()
@@ -43,20 +40,15 @@ export function useManualScroll(
         return c.id === store.selectedIdx.toString();
       });
 
-    console.log("target", target?.y);
-
     if (!target) return;
 
     // @ts-expect-error
     const delY = target.y - ref()?.y;
-    const IS_OVERFLOW = true;
     const h = ref()?.height ?? 0;
-    const OFFSET = IS_OVERFLOW ? h - CONTENT_OFFSET : 0;
-    console.log(delY + CONTENT_OFFSET, h);
+    const OFFSET = h - CONTENT_OFFSET;
 
-    console.log("ooo");
     if (delY + CONTENT_OFFSET > h) {
-      ref()?.scrollBy(delY - (h - OFFSET));
+      ref()?.scrollBy(delY + CONTENT_OFFSET - h);
     }
     if (delY < 1) {
       ref()?.scrollBy(delY - 1);

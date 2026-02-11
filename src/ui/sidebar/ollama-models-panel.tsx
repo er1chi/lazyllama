@@ -31,6 +31,9 @@ export function OllamaModelsPanel() {
 
     if (activePaneStore.pane !== Pane.Ollama) return
 
+    key.preventDefault();
+    // key.stopPropagation();
+
     if(key.name === 'up' || key.name ==='k') moveTo((next(-1, len)))
     if(key.name === 'down' || key.name ==='j') moveTo((next(1, len)))
     if(key.name === 'pageup') moveTo((next(-10, len)))

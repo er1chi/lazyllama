@@ -16,7 +16,9 @@ export function LocalModelsPanel() {
   const [ref, setRef] = createSignal<ScrollBoxRenderable | undefined>()
     const [p, setActivePaneStore] = useActivePaneContext()
     const [models, setModels] = createSignal<ModelResponse[]>([]);
-    let len: number;
+
+    const memoizedModels = createMemo(() => models())
+    const len = memoizedModels().length;
 
     const { next, moveTo, store } = useManualScroll(ref)
 
@@ -28,6 +30,8 @@ export function LocalModelsPanel() {
       }
 
       if (p.pane !== Pane.Local) return
+
+      key.preventDefault();
 
       if (key.name === "up" || key.name === "k") moveTo(next(-1, len));
       if (key.name === "down" || key.name === "j") moveTo(next(1, len));
@@ -41,7 +45,6 @@ export function LocalModelsPanel() {
         if (!cancelled) setModels(models)
       }
       getLocalModels()
-      len = models().length
 
       return () => { cancelled = true }
     })
@@ -64,18 +67,20 @@ export function LocalModelsPanel() {
           titleAlignment={TITLE_ALIGNMENT}
         >
           <Show
-            when={models().length > 0}
+            when={memoizedModels().length > 0}
             fallback={
               <text>Pull a model to get started!</text>
             }
           >
             <For
-              each={models()}
+              each={memoizedModels()}
               children={(m, idx) => {
                 const current = createMemo(() => idx() === store.selectedIdx)
 
                 return (
-                  <text id={idx().toString()} style={{ fg: current() ? BASE_FG : TEXT_MUTED }}>{m.name}</text>
+                  <box id={idx().toString()}>
+                    <text style={{ fg: current() ? BASE_FG : TEXT_MUTED }}>{m.name}</text>
+                  </box>
                 )
                 
               }}

@@ -32,6 +32,8 @@ export function OllamaView() {
     )
       return;
 
+    key.preventDefault();
+
     if (key.name === "up" || key.name === "k") moveTo(next(-1, len));
     if (key.name === "down" || key.name === "j") moveTo(next(1, len));
 
