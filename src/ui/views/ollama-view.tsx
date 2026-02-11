@@ -1,8 +1,7 @@
-import { TextAttributes, type ScrollBoxRenderable } from "@opentui/core";
+import { ScrollBoxRenderable, TextAttributes } from "@opentui/core";
 import { useKeyboard } from "@opentui/solid";
 import { toast } from "@opentui-ui/toast";
-import { createStore } from "solid-js/store";
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { useSelectedOllamaModel } from "../context/selected-ollama-model";
 import { useActivePaneContext } from "../context/active-pane-context";
 import { db } from "../../sqlite";
@@ -10,73 +9,31 @@ import { ollama } from "../../ollama";
 
 import { Pane } from "../../types";
 import { BASE_FG, TEXT_MUTED } from "../themes/theme";
+import { useManualScroll } from "../hooks/use-manual-scroll";
 
 const NAME_COLUMN_WIDTH = "80%";
 const SIZE_COLUMN_WIDTH = "10%";
 const CTX_COLUMN_WIDTH = "10%";
 
 export function OllamaView() {
-  let scrollContainerRef: ScrollBoxRenderable | undefined;
+  const [ref, setRef] = createSignal<ScrollBoxRenderable | undefined>()
   const [ollamaStore] = useSelectedOllamaModel();
   const [activePaneStore] = useActivePaneContext();
 
-  const [store, setStore] = createStore({
-    selectedIdx: 0,
-  });
-
   const model = createMemo(() => db.getModelByName(ollamaStore.name));
+  const len = model()?.variants.length
 
-  function move(d: number) {
-    let next = store.selectedIdx + d;
-    const len = model()?.variants?.length ?? null;
-    if (len === null) return;
-
-    if (next < 0) {
-      next = len - 1;
-      // scrollContainerRef?.scrollTo(model()?.variants?.length ?? 0)
-    }
-    if (next >= len) {
-      next = 0;
-      // scrollContainerRef?.scrollTo(0)
-    }
-
-    moveTo(next);
-  }
-
-  function moveTo(idx: number) {
-    setStore("selectedIdx", idx);
-    if (!scrollContainerRef) return;
-
-    const CONTENT_OFFSET = 2;
-
-    const target = scrollContainerRef.getChildren().find((child) => {
-      return child.id === store.selectedIdx.toString();
-    });
-
-    if (!target) return;
-    const delY = target.y - scrollContainerRef.y;
-    const IS_OVERFLOW = true;
-    const OFFSET = IS_OVERFLOW ? scrollContainerRef.height - CONTENT_OFFSET : 0;
-
-    if (delY + CONTENT_OFFSET > scrollContainerRef.height) {
-      scrollContainerRef.scrollBy(delY - (scrollContainerRef.height - OFFSET));
-    }
-    3;
-    if (delY < 1) {
-      scrollContainerRef.scrollBy(delY - 1);
-    }
-  }
+  const { next, moveTo, store } = useManualScroll(ref)
 
   useKeyboard((key) => {
-    // TODO: needs to be refactored
     if (
       activePaneStore.pane !== Pane.Main &&
       activePaneStore.ctx !== Pane.Ollama
     )
       return;
 
-    if (key.name === "up" || key.name === "k") move(-1);
-    if (key.name === "down" || key.name === "j") move(1);
+    if (key.name === "up" || key.name === "k") moveTo(next(-1, len));
+    if (key.name === "down" || key.name === "j") moveTo(next(1, len));
 
     if (key.sequence === 'P') {
       const variant = model()?.variants[store.selectedIdx]?.name;
@@ -116,7 +73,7 @@ export function OllamaView() {
         <text attributes={TextAttributes.UNDERLINE}>{model()?.name}</text>
         <text marginTop={1}>{model()?.description}</text>
         <text attributes={TextAttributes.UNDERLINE}>variants:</text>
-        <scrollbox ref={scrollContainerRef} scrollbarOptions={{ visible: false }}>
+        <scrollbox ref={setRef} scrollbarOptions={{ visible: false }}>
           <Show when={model()?.variants?.length ?? 0 > 0}>
             <box flexDirection="column">
               <box flexDirection="row">
