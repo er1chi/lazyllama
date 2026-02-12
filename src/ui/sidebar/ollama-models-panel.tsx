@@ -1,6 +1,6 @@
 
 import { useKeyboard } from "@opentui/solid";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { db } from "@/sqlite";
 import { useSelectedOllamaModel } from "@/ui/context/selected-ollama-model";
 import { useActivePaneContext } from "@/ui/context/active-pane-context";
@@ -15,9 +15,9 @@ export function OllamaModelsPanel() {
   const [activePaneStore, setActivePaneStore] = useActivePaneContext();
   const [m, setSelectedOllamaModel] = useSelectedOllamaModel();
 
-  const modelsfromDb = db.getModels()
-  const memoizedModels = createMemo(() => modelsfromDb)
-  const len = memoizedModels().length;
+  const [models] = createResource(() => db.getModels(), { initialValue: [] })
+
+  const len = models()?.length ?? 0;
 
   const { next, moveTo, store } = useManualScroll(ref);
 
@@ -42,7 +42,7 @@ export function OllamaModelsPanel() {
     if(key.name === 'end') moveTo(len - 1)
 
     if(key.name === 'return') {
-       setSelectedOllamaModel({  name: memoizedModels()[store.selectedIdx]?.name ?? ''})
+       setSelectedOllamaModel({  name: models()[store.selectedIdx]?.name ?? ''})
        // TODO: focus.focusOllamaModelView(s)
        setActivePaneStore({
         pane: Pane.Main,
@@ -65,10 +65,10 @@ export function OllamaModelsPanel() {
         titleAlignment={TITLE_ALIGNMENT}
       >
         <Show
-          when={memoizedModels().length > 0}
+          when={models().length > 0}
           fallback={<text>Hit 'insert_keybind' to sync with available ollama models!</text>}
         >
-          <For each={memoizedModels()} children={(model, idx) => {
+          <For each={models()} children={(model, idx) => {
             const current = createMemo(() => store.selectedIdx === idx())
           
               return (

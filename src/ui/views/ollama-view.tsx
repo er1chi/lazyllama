@@ -1,15 +1,16 @@
 import { ScrollBoxRenderable, TextAttributes } from "@opentui/core";
 import { useKeyboard } from "@opentui/solid";
 import { toast } from "@opentui-ui/toast";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { useSelectedOllamaModel } from "../context/selected-ollama-model";
 import { useActivePaneContext } from "../context/active-pane-context";
+import { useManualScroll } from "../hooks/use-manual-scroll";
+
 import { db } from "../../sqlite";
 import { ollama } from "../../ollama";
 
 import { Pane } from "../../types";
 import { BASE_FG, TEXT_MUTED } from "../themes/theme";
-import { useManualScroll } from "../hooks/use-manual-scroll";
 
 const NAME_COLUMN_WIDTH = "80%";
 const SIZE_COLUMN_WIDTH = "10%";
@@ -19,11 +20,10 @@ export function OllamaView() {
   const [ref, setRef] = createSignal<ScrollBoxRenderable | undefined>()
   const [ollamaStore] = useSelectedOllamaModel();
   const [activePaneStore] = useActivePaneContext();
+    const { next, moveTo, store } = useManualScroll(ref)
 
-  const model = createMemo(() => db.getModelByName(ollamaStore.name));
+  const [model] = createResource(() => db.getModelByName(ollamaStore.name))
   const len = model()?.variants.length
-
-  const { next, moveTo, store } = useManualScroll(ref)
 
   useKeyboard((key) => {
     if (
@@ -48,7 +48,7 @@ export function OllamaView() {
         return;
       }
 
-      const x = toast.promise(ollama.pull({ model: variant }), {
+      toast.promise(ollama.pull({ model: variant }), {
         loading: `Pulling ${variant}...`,
         success: (s) => s.status,
         error: (e) => {
