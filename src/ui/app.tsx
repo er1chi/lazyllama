@@ -4,34 +4,18 @@ import { db } from "@/sqlite";
 import { scraper } from "@/web-scraper";
 import { toast } from "@opentui-ui/toast/solid";
 import { Providers } from "@/ui/components/providers";
-import { MainView } from "@/ui/components/main-view";
-import { SideBar } from "@/ui/sidebar";
+import { MainView } from "@/ui/views/main-view";
+import { SideBar } from "@/ui/sidebar/sidebar";
 import { Footer } from "@/ui/components/footer";
 
 import type { Model } from "@/sqlite/schema/model";
-
-// KEY_BINDINGS.focus_status_pane()
-
-const KEY_BINDINGS = {
-  status_pane: "1",
-  local_models_pane: "2",
-  ollama_models_pane: "3",
-  main_pane: "4",
-};
 
 export function App() {
   const renderer = useRenderer();
 
   useKeyboard((key) => {
     if (key.name === "q") {
-      // process.stdout.write("\x1bc");
-      // process.exit(0);
-
       renderer.destroy();
-    }
-
-    if (key.name === "escape") {
-      toast("clearing focus");
     }
   });
 
@@ -63,7 +47,7 @@ export function App() {
 
   // useKeybindings();
   onMount(async () => {
-    // renderer.console.show();
+    renderer.console.show();
     return;
     startup();
   });

@@ -1,5 +1,5 @@
 import { ScrollBoxRenderable, TextAttributes } from "@opentui/core";
-import { useKeyboard } from "@opentui/solid";
+import { useKeyboard, useRenderer } from "@opentui/solid";
 import { toast } from "@opentui-ui/toast";
 import { createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { useSelectedOllamaModel } from "../context/selected-ollama-model";
@@ -11,12 +11,16 @@ import { ollama } from "../../ollama";
 
 import { Pane } from "../../types";
 import { BASE_FG, TEXT_MUTED } from "../themes/theme";
+import { ollamaViewKeybinds } from "../keybindings/keybindings";
+import type { Model } from "../../sqlite/schema/model";
+import { createPromiseToast } from "../utils/create-promise-toast";
 
 const NAME_COLUMN_WIDTH = "80%";
 const SIZE_COLUMN_WIDTH = "10%";
 const CTX_COLUMN_WIDTH = "10%";
 
 export function OllamaView() {
+  const r = useRenderer()
   const [ref, setRef] = createSignal<ScrollBoxRenderable | undefined>()
   const [ollamaStore] = useSelectedOllamaModel();
   const [activePaneStore] = useActivePaneContext();
@@ -24,6 +28,10 @@ export function OllamaView() {
 
   const [model] = createResource(() => db.getModelByName(ollamaStore.name))
   const len = model()?.variants.length
+
+  function getVariant(model: Model | undefined): string | undefined {
+    return model?.variants[store.selectedIdx]?.name
+  }
 
   useKeyboard((key) => {
     if (
@@ -37,27 +45,57 @@ export function OllamaView() {
     if (key.name === "up" || key.name === "k") moveTo(next(-1, len));
     if (key.name === "down" || key.name === "j") moveTo(next(1, len));
 
+    // best alternative to no global useKeyboard/binding
+    // const { pull } = keybindings.ollama
+    // if ( key.sequence === pull.sequence )
+    // toast.promise(pull.handler({ model: variant }))
+
+    // OR: const { register } = keybindings.ollama
+    // register(key)
+    // pull.register(key, () => pull.handler(variant))
+
+    // const { pull, registerAll } = ollamaViewKeybinds
+    // pull.register(key, model()?.variants[store.selectedIdx]?.name)
+    
     if (key.sequence === 'P') {
-      const variant = model()?.variants[store.selectedIdx]?.name;
+      const variant = getVariant(model())
 
       if (!variant) {
-        toast.error("Something went wrong", {
-          description: "Could not pull model. Try again later.",
-        });
+        return toastNoModel()
+      }
+      
 
-        return;
+      createPromiseToast(
+        ollama.pull({ model: variant }),
+        {
+          loading: `Pulling ${variant}`,
+          success: (s) => {
+            r.emit('update-local-models')
+            return s.status
+          },
+        }
+      )
+    }
+
+
+    // TODO: eventual local check before pull and run? idk if needed or not
+    if (key.sequence === 'R') {
+      const variant = getVariant(model())
+
+      if (!variant) {
+        return toastNoModel()
       }
 
-      toast.promise(ollama.pull({ model: variant }), {
-        loading: `Pulling ${variant}...`,
-        success: (s) => s.status,
-        error: (e) => {
-          if (e instanceof Error) {
-            return e.message
-          }
-          return ``
-        },
-      });
+      toast.loading(`Pulling ${variant}`)
+      try {
+        ollama.pull({ model: variant })
+      } catch (error) {
+        if (error instanceof Error) toast.error(error.message)
+        toast.error('there was an issue')
+      }
+
+      // ollama.
+      
     }
   });
 
@@ -83,11 +121,6 @@ export function OllamaView() {
                   <text attributes={TextAttributes.UNDERLINE}>name</text>
                 </box>
                 <box width={SIZE_COLUMN_WIDTH}>
-                  {/* this is off by a pixel or two but i cant psuedo-css-jitsu it over */}
-                  {/* 
-                    *   size
-                    *  75GB
-                  */}
                   <text attributes={TextAttributes.UNDERLINE}>size</text> 
                 </box>
                 <box width={CTX_COLUMN_WIDTH}>
@@ -98,6 +131,8 @@ export function OllamaView() {
                 each={model()?.variants}
                 children={(v, idx) => {
                   const current = createMemo(() => idx() === store.selectedIdx);
+                  
+
                   return (
                     <box id={idx().toString()} flexDirection="column">
                       <box flexDirection="row" gap={1} height={1}>
@@ -109,10 +144,10 @@ export function OllamaView() {
                           </text>
                         </box>
                         <box alignItems="flex-start" width={SIZE_COLUMN_WIDTH}>
-                          <text>{v.size}</text>
+                          <text style={{ fg: current() ? BASE_FG : TEXT_MUTED }}>{v.size || 'cloud'}</text>
                         </box>
                         <box alignItems="flex-start" width={CTX_COLUMN_WIDTH}>
-                          <text>{v.context}</text>
+                          <text style={{ fg: current() ? BASE_FG : TEXT_MUTED }}>{v.context}</text>
                         </box>
                       </box>
                     </box>
@@ -125,4 +160,10 @@ export function OllamaView() {
       </box>
     </Show>
   );
+}
+
+function toastNoModel() {
+  toast.error("Something went wrong", {
+    description: "Could not pull model. Try again later.",
+  });
 }

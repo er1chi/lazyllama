@@ -1,4 +1,4 @@
-import { useKeyboard } from "@opentui/solid";
+import { useKeyboard, useRenderer } from "@opentui/solid";
 import { createEffect, createResource, createMemo, createSignal, For, Show } from "solid-js"
 import { createStore } from "solid-js/store";
 import { ollama } from "@/ollama"
@@ -8,15 +8,29 @@ import { useManualScroll } from "../hooks/use-manual-scroll";
 import { BASE_FG, TEXT_MUTED, TITLE_ALIGNMENT } from "../themes/theme";
 import { Pane } from "@/types";
 import type { ScrollBoxRenderable } from "@opentui/core";
+import type { ModelResponse } from "ollama";
+import { createPromiseToast } from "../utils/create-promise-toast";
+import { toast } from "@opentui-ui/toast";
+import { useSelectedLocalModel } from "../context/selected-local-model";
 
 export function LocalModelsPanel() {
+  const r = useRenderer();
   const [ref, setRef] = createSignal<ScrollBoxRenderable | undefined>()
   const [p, setActivePaneStore] = useActivePaneContext()
+  const [_s, setSelectedLocalModel] = useSelectedLocalModel();
   const { next, moveTo, store } = useManualScroll(ref)
 
-  const [models] = createResource(
+  const [models, { refetch }] = createResource(
     async () => {
       return ollama.list()
+        .then((d) => d.models)
+        .catch(() => [])
+    }
+  )
+
+  const [modelsPs, { refetch: refetchPs }] = createResource(
+    async () => {
+      return ollama.ps()
         .then((d) => d.models)
         .catch(() => [])
     }
@@ -35,6 +49,37 @@ export function LocalModelsPanel() {
 
     if (key.name === "up" || key.name === "k") moveTo(next(-1, models()?.length));
     if (key.name === "down" || key.name === "j") moveTo(next(1, models()?.length));
+
+    if (key.name === 'return') {
+      // focus.setChatView
+      setActivePaneStore("pane", Pane.Main)
+      setActivePaneStore('ctx', Pane.Chat)
+
+      setSelectedLocalModel('name', getModelName(models(), store.selectedIdx))
+    }
+
+    if (key.sequence === 'R') {
+      const modelName = getModelName(models(), store.selectedIdx)
+      ollama.chat({ model: modelName,  })
+    }
+
+    if (key.sequence === 'D') {
+      const modelName = getModelName(models(), store.selectedIdx)
+
+      createPromiseToast(
+        ollama.delete({ model: modelName }),
+        {
+          loading: "Deleting...",
+          success: (s) => `Deleted`,
+        }
+      )
+
+      refetch()
+    }
+  })
+
+  createEffect(() => {
+    r.on('update-local-models', () => refetch())
   })
 
   return (
@@ -48,7 +93,6 @@ export function LocalModelsPanel() {
         ref={setRef}
         scrollbarOptions={{ visible: false }}
         height="auto"
-        borderStyle="rounded"  
         borderColor={TEXT_MUTED}
         focusedBorderColor={BASE_FG}
         title="[2] local models" // TODO: Titles.Local
@@ -66,8 +110,8 @@ export function LocalModelsPanel() {
             <For
               each={models()}
               children={(m, idx) => {
-                console.log("render", models())
                 const current = createMemo(() => idx() === store.selectedIdx)
+
                 return (
                   <box id={idx().toString()}>
                     <text style={{ fg: current() ? BASE_FG : TEXT_MUTED }}>{m.name}</text>
@@ -80,4 +124,9 @@ export function LocalModelsPanel() {
       </scrollbox>
     </box>
   )
+}
+
+function getModelName(models: ModelResponse[] | undefined, idx: number) {
+  if(!models) return '';
+  return models[idx]?.name ?? '';
 }

@@ -14,10 +14,12 @@ import { ChatView } from "./chat-view";
 
 export function MainView() {
   let mainContainerRef: Ref<ScrollBoxRenderable> | undefined;
-  const [store] = useActivePaneContext();
+  const [store, setActivePane] = useActivePaneContext();
 
   useKeyboard((key) => {
     if (key.name === "4") {
+      // focus.
+      setActivePane('pane', Pane.Main)
       // @ts-expect-error
       mainContainerRef?.focus();
     }
@@ -35,10 +37,10 @@ export function MainView() {
     <scrollbox
       id="main"
       ref={mainContainerRef}
+      scrollbarOptions={{ visible: false }}
       height="100%"
       width="60%"
       flexGrow={1}
-      borderStyle="rounded"
       borderColor="#91989C"
       focusedBorderColor="#f4f4f4"
       title="[4] main"

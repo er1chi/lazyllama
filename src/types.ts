@@ -10,3 +10,7 @@ export enum Pane {
   "Main" = "main",
   "Welcome" = "welcome",
 }
+
+export enum APP_EVENTS {
+  "UPDATE_LOCAL_MODELS" = "update-local-models",
+}

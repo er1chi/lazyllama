@@ -1,6 +1,6 @@
 
 import { useKeyboard } from "@opentui/solid";
-import { createMemo, createResource, createSignal, For, Show } from "solid-js";
+import { createMemo, createResource, createSignal, For, onCleanup, Show } from "solid-js";
 import { db } from "@/sqlite";
 import { useSelectedOllamaModel } from "@/ui/context/selected-ollama-model";
 import { useActivePaneContext } from "@/ui/context/active-pane-context";
@@ -14,12 +14,10 @@ export function OllamaModelsPanel() {
   const [ref, setRef] = createSignal<ScrollBoxRenderable | undefined>()
   const [activePaneStore, setActivePaneStore] = useActivePaneContext();
   const [m, setSelectedOllamaModel] = useSelectedOllamaModel();
+  const { next, moveTo, store, setStore } = useManualScroll(ref);
 
   const [models] = createResource(() => db.getModels(), { initialValue: [] })
-
   const len = models()?.length ?? 0;
-
-  const { next, moveTo, store } = useManualScroll(ref);
 
   useKeyboard((key) => {
     if (key.name === "3") {
@@ -51,6 +49,10 @@ export function OllamaModelsPanel() {
     }
   });
 
+  onCleanup(() => {
+    setStore('selectedIdx', 0)
+  })
+
   return (
     <box>
       <scrollbox
@@ -58,7 +60,6 @@ export function OllamaModelsPanel() {
         ref={setRef}
         scrollbarOptions={{ visible: false }}
         width="100%"
-        borderStyle="rounded"
         borderColor={TEXT_MUTED}
         focusedBorderColor={BASE_FG}
         title="[3] ollama models" // TODO: Titles.Ollama

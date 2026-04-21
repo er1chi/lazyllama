@@ -1,3 +1,5 @@
+// thank you, opencode source lmao
+
 import { createStore } from "solid-js/store";
 
 import type { ScrollBoxRenderable } from "@opentui/core";
@@ -55,5 +57,5 @@ export function useManualScroll(
     }
   };
 
-  return { next, moveTo, store };
+  return { next, moveTo, store, setStore };
 }

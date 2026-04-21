@@ -6,10 +6,9 @@ import { Pane } from "@/types";
 import type { ScrollBoxRenderable } from "@opentui/core";
 
 
-
 export function StatusPanel() {
     let ref: ScrollBoxRenderable | undefined;
-    const [_p, setActivePane] = useActivePaneContext();
+    const [p, setActivePane] = useActivePaneContext();
 
     useKeyboard((key) => {
       if(key.name === '1') {
@@ -21,8 +20,7 @@ export function StatusPanel() {
     
     return (
       <scrollbox 
-        ref={ref} 
-        borderStyle="rounded" 
+        ref={ref}
         title="[1] status" // TODO: Titles.Status
         height={3} 
         titleAlignment={TITLE_ALIGNMENT}
